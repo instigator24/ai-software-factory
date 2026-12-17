@@ -120,6 +120,12 @@ function orgLabel(org) {
   return p?.clientName ?? (org === "local" ? "Local" : org);
 }
 
+function activityRank(p) {
+  if (p.status === "running") return 2;
+  if (p.status === "queued") return 1;
+  return 0;
+}
+
 function visibleProjects() {
   const q = state.query.trim().toLowerCase();
   return state.projects.filter((p) => {
@@ -131,6 +137,13 @@ function visibleProjects() {
     if (!q) return true;
     const hay = [p.name, p.repo, p.root, p.branch, ...(p.issues ?? []).map((i) => `#${i.number} ${i.title}`), ...(p.ownerItems ?? []).map((i) => i.title)].join(" ").toLowerCase();
     return hay.includes(q);
+  }).sort((a, b) => {
+    const live = activityRank(b) - activityRank(a);
+    if (live) return live;
+    const ta = Date.parse(a.lastActivityAt ?? a.updatedAt ?? "") || 0;
+    const tb = Date.parse(b.lastActivityAt ?? b.updatedAt ?? "") || 0;
+    if (tb !== ta) return tb - ta;
+    return String(a.name).localeCompare(String(b.name));
   });
 }
 

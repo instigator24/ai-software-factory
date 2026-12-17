@@ -240,23 +240,105 @@ function setView(view) {
   if (view === "laps") loadLaps();
 }
 
+function flowStateLabel(status) {
+  if (status === "complete") return "done";
+  if (status === "running") return "running";
+  if (status === "skipped") return "skipped";
+  if (status === "error") return "error";
+  return "pending";
+}
+
+function flowStatusIcon(status) {
+  if (status === "complete") return "✓";
+  if (status === "running") return "●";
+  if (status === "error") return "!";
+  if (status === "skipped") return "–";
+  return "○";
+}
+
 function flowChart(run) {
   if (!run) return `<div class="work-empty">No run to chart.</div>`;
   if (run.status === "pending") return `<div class="flow-queued"><span class="owner-flag">QUEUED</span><strong>Waiting for a factory slot</strong><span>No node has started yet.</span></div>`;
   const nodes = run.nodes ?? [];
   if (!nodes.length) return `<div class="work-empty">No node events recorded for this run.</div>`;
-  const current = run.currentNode;
-  const currentNode = nodes.find((n) => n.step === current) ?? null;
+
+  const current = run.currentNode ?? nodes[nodes.length - 1]?.step ?? null;
+  const lastByStep = new Map();
+  const counts = new Map();
+  for (const n of nodes) {
+    lastByStep.set(n.step, n);
+    counts.set(n.step, (counts.get(n.step) ?? 0) + 1);
+  }
+  const statusOf = (step) => {
+    if (step === current && run.currentNodeStatus) return run.currentNodeStatus;
+    return lastByStep.get(step)?.status ?? "pending";
+  };
+  const active = run.status === "running";
+  const currentIndex = (() => {
+    const i = STEPS.indexOf(current);
+    if (i >= 0) return i;
+    if (current === "ship") return 2;
+    if (current === "deploy") return 10;
+    return -1;
+  })();
+  const pass = counts.get(current) ?? 1;
+  const currentNode = lastByStep.get(current) ?? null;
   const elapsed = nodeElapsed(currentNode);
-  const label = run.status === "running" ? "CURRENT NODE" : "LAST NODE";
-  const head = current
-    ? `<div class="flow-current"><span>${label}</span><code title="${esc(current)}">${esc(current.replace(/__/g, " → "))}</code>${elapsed ? `<span class="flow-elapsed">${esc(elapsed)}</span>` : ""}<em class="flow-status ${esc(run.currentNodeStatus ?? "running")}">${esc(run.currentNodeStatus ?? "running")}</em></div>`
-    : `<div class="flow-current"><span>NO ACTIVE NODE</span><em class="flow-status error">ended</em></div>`;
-  return `${head}<div class="flow-chart">${nodes.map((n, i) => `<div class="flow-node ${esc(n.status)} ${n.step === current ? "current" : ""}" title="${esc(n.step)}">
-    <span class="flow-index">${String(i + 1).padStart(2, "0")}</span>
-    <span class="flow-line"><i></i></span>
-    <div class="flow-card"><span class="flow-name">${esc(n.step.replace(/__/g, " → "))}</span><em class="flow-status ${esc(n.status)}">${esc(n.status)}</em></div>
-  </div>`).join("")}</div>`;
+  const label = active ? "CURRENT NODE" : "LAST NODE";
+
+  const W = 210, H = 52, GAP_X = 40, GAP_Y = 48, PAD = 12;
+  const pos = STEPS.map((step, i) => {
+    const row = Math.floor(i / 4);
+    const col = row % 2 === 0 ? i % 4 : 3 - (i % 4);
+    return { x: PAD + col * (W + GAP_X), y: PAD + row * (H + GAP_Y) };
+  });
+  const arrow = (x1, y1, x2, y2) => `<path class="fg-arrow" d="M ${x1} ${y1} L ${x2} ${y2}" marker-end="url(#fg-arrowhead)"/>`;
+  const arrows = [];
+  for (let i = 0; i < STEPS.length - 1; i++) {
+    const a = pos[i], b = pos[i + 1];
+    const row = Math.floor(i / 4);
+    if (row % 2 === 0) arrows.push(arrow(a.x + W + 4, a.y + H / 2, b.x - 8, b.y + H / 2));
+    else arrows.push(arrow(a.x - 4, a.y + H / 2, b.x + W + 8, b.y + H / 2));
+  }
+  for (const i of [3, 7]) {
+    const a = pos[i], b = pos[i + 1];
+    arrows.push(arrow(a.x + W / 2, a.y + H + 4, b.x + W / 2, b.y - 8));
+  }
+  const nodeSvg = STEPS.map((step, i) => {
+    const p = pos[i];
+    const st = statusOf(step);
+    const now = active && step === current;
+    const count = counts.get(step) ?? 0;
+    const labelText = step.replace(/__/g, " → ");
+    return `<g class="fg-node ${st} ${now ? "current" : ""}" transform="translate(${p.x} ${p.y})">
+      <rect class="fg-box" width="${W}" height="${H}" rx="8"/>
+      <circle class="fg-dot" cx="18" cy="17" r="5"/>
+      <text class="fg-num" x="30" y="13">${String(i + 1).padStart(2, "0")}</text>
+      <text class="fg-name" x="30" y="28">${esc(labelText)}</text>
+      <text class="fg-state" x="30" y="43">${flowStatusIcon(st)} ${esc(flowStateLabel(st))}</text>
+      ${count > 1 ? `<text class="fg-pass" x="${W - 12}" y="16" text-anchor="end">×${count}</text>` : ""}
+    </g>`;
+  }).join("");
+
+  const svg = `<svg class="flow-graph" viewBox="0 0 ${PAD * 2 + 4 * W + 3 * GAP_X} ${PAD * 2 + 3 * H + 2 * GAP_Y}" role="img" aria-label="Archon workflow progress">
+    <defs><marker id="fg-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" class="fg-arrowhead"/></marker></defs>
+    ${arrows.join("")}
+    ${nodeSvg}
+  </svg>`;
+
+  const branch = (step, labelText) => {
+    const present = lastByStep.has(step) || step === current;
+    const st = present ? statusOf(step) : "optional";
+    const now = active && step === current;
+    return `<span class="flow-branch ${st} ${now ? "current" : ""}"><b>${esc(labelText)}</b><em>${present ? esc(flowStateLabel(st)) : "not used"}</em></span>`;
+  };
+
+  return `<div class="flow-summary">
+    <div class="flow-progress"><span>PROGRESS</span><strong>STEP ${currentIndex >= 0 ? currentIndex + 1 : "—"} OF ${STEPS.length}</strong>${pass > 1 ? `<em>PASS ${pass}</em>` : ""}</div>
+    <div class="flow-current"><span>${label}</span><code title="${esc(current ?? "")}">${esc((current ?? "none").replace(/__/g, " → "))}</code>${elapsed ? `<span class="flow-elapsed">${esc(elapsed)}</span>` : ""}<em class="flow-status ${esc(run.currentNodeStatus ?? "running")}">${esc(run.currentNodeStatus ?? "running")}</em></div>
+  </div>
+  ${svg}
+  <div class="flow-branches"><span class="flow-branch-label">BRANCHES</span>${branch("ship", "ship · complex route")}${branch("deploy", "deploy · optional")}</div>`;
 }
 
 function renderDrawer() {

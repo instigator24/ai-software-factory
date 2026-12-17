@@ -277,6 +277,45 @@ h1 em { color: var(--acid); font-style: normal; font-weight: 650; }
 .flow-status.error { color: var(--ember); border-color: rgba(255, 116, 72, .45); }
 .flow-queued { display: flex; align-items: center; gap: 10px; padding: 13px; border: 1px dashed var(--line-bright); color: var(--muted); font-size: 11px; }
 .flow-queued strong { color: var(--ink); }
+.flow-summary { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.flow-summary .flow-current { margin-bottom: 0; flex: 1 1 420px; }
+.flow-progress { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid var(--line); background: var(--panel); white-space: nowrap; }
+.flow-progress span { color: var(--faint); font-size: 9px; letter-spacing: .14em; }
+.flow-progress strong { color: var(--acid); font-size: 12px; letter-spacing: .04em; }
+.flow-progress em { font-style: normal; color: var(--cyan); font-size: 9px; letter-spacing: .1em; border: 1px solid rgba(80, 180, 255, .4); padding: 2px 5px; }
+.flow-graph { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: var(--panel); }
+.fg-arrow { fill: none; stroke: var(--line-bright); stroke-width: 1.5; }
+.fg-arrowhead { fill: var(--line-bright); }
+.fg-box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+.fg-dot { fill: var(--faint); }
+.fg-num { fill: var(--faint); font-family: var(--mono); font-size: 9px; letter-spacing: .08em; }
+.fg-name { fill: var(--ink); font-family: var(--mono); font-size: 11px; }
+.fg-state { fill: var(--muted); font-family: var(--mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+.fg-pass { fill: var(--cyan); font-family: var(--mono); font-size: 10px; }
+.fg-node.complete .fg-box { stroke: rgba(0, 240, 255, .38); fill: rgba(0, 240, 255, .045); }
+.fg-node.complete .fg-dot { fill: var(--acid); }
+.fg-node.complete .fg-state { fill: var(--acid); }
+.fg-node.running .fg-box, .fg-node.current .fg-box { stroke: rgba(125, 249, 255, .85); fill: rgba(80, 180, 255, .08); }
+.fg-node.running .fg-dot, .fg-node.current .fg-dot { fill: var(--cyan); }
+.fg-node.running .fg-state, .fg-node.current .fg-state { fill: var(--cyan); }
+.fg-node.current .fg-box { filter: drop-shadow(0 0 9px rgba(80, 180, 255, .35)); }
+.fg-node.error .fg-box { stroke: var(--ember); fill: rgba(255, 122, 47, .07); }
+.fg-node.error .fg-dot { fill: var(--ember); }
+.fg-node.error .fg-name, .fg-node.error .fg-state { fill: #ffb59a; }
+.fg-node.skipped .fg-box { stroke-dasharray: 4 4; }
+.fg-node.skipped .fg-name, .fg-node.skipped .fg-state { fill: var(--faint); }
+.fg-node.pending .fg-name { fill: var(--muted); }
+.flow-branches { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+.flow-branch-label { color: var(--faint); font-size: 9px; letter-spacing: .14em; margin-right: 2px; }
+.flow-branch { display: inline-flex; align-items: center; gap: 7px; padding: 5px 8px; border: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+.flow-branch b { color: var(--ink); font-weight: 500; }
+.flow-branch em { font-style: normal; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
+.flow-branch.optional { border-style: dashed; }
+.flow-branch.complete { border-color: rgba(0, 240, 255, .35); }
+.flow-branch.complete em { color: var(--acid); }
+.flow-branch.running, .flow-branch.current { border-color: rgba(125, 249, 255, .75); background: rgba(80, 180, 255, .07); }
+.flow-branch.running em, .flow-branch.current em { color: var(--cyan); }
+.flow-branch.error { border-color: var(--ember); }
 .flow-chart { position: relative; margin: 4px 0 0; }
 .flow-node { display: grid; grid-template-columns: 26px 18px minmax(0, 1fr); gap: 0; align-items: center; min-height: 38px; }
 .flow-index { color: var(--faint); font-size: 10px; text-align: right; padding-right: 8px; font-variant-numeric: tabular-nums; }

@@ -80,7 +80,7 @@ function projectCard(p) {
     ? `started ${ago(p.activeRun?.startedAt)} · ${duration(p.activeRun?.durationSec)}`
     : last ? `${last.status} · ${ago(last.completedAt ?? last.lastActivityAt)}` : "no runs yet";
   const ownerAlert = p.needsOwner ? `<div class="owner-alert"><span class="owner-flag">ACTION</span><strong>${p.needsOwner} needs-owner${p.needsOwner === 1 ? "" : "s"}</strong><span>${p.ownerItems.slice(0, 2).map((i) => `${i.type === "pr" ? "PR" : "issue"} #${i.number}`).join(" · ")}</span></div>` : "";
-  return `<button class="project ${active ? "active" : ""} ${p.needsOwner ? "has-owner" : ""} ${p.status}" data-id="${esc(p.id)}" type="button">
+  return `<div class="project ${active ? "active" : ""} ${p.needsOwner ? "has-owner" : ""} ${p.status}" data-id="${esc(p.id)}" role="button" tabindex="0">
     <span class="corners"></span>
     ${ownerAlert}
     <div class="project-top">
@@ -107,8 +107,8 @@ function projectCard(p) {
       <div><span class="meta-label">Last run</span><span class="meta-value">${esc(runLine)}</span></div>
       <div><span class="meta-label">Last activity</span><span class="meta-value" title="${esc(p.updatedAt)}">${esc(time(p.updatedAt))}</span></div>
     </div>
-    <div class="project-foot"><span>${p.status === "unarmed" ? "factory pin present · schedule missing" : `merge ${p.schedule?.inputs?.merge ?? "manual"} · capacity ${p.schedule?.parallel ?? 1}`}${p.nextIssue ? ` · up next #${p.nextIssue.number}` : ""}</span><span class="arrow">VIEW →</span></div>
-  </button>`;
+    <div class="project-foot"><span>${p.status === "unarmed" ? "factory pin present · schedule missing" : `merge ${p.schedule?.inputs?.merge ?? "manual"} · capacity ${p.schedule?.parallel ?? 1}`}${p.nextIssue ? ` · up next #${p.nextIssue.number}` : ""}</span><span class="foot-actions">${p.status === "idle" ? `<button type="button" class="run-lap-btn" data-run-id="${esc(p.id)}" title="Start a lap now">▶ RUN LAP</button>` : ""}<span class="arrow">VIEW →</span></span></div>
+  </div>`;
 }
 
 function orgOf(p) {
@@ -425,9 +425,41 @@ async function load(showSpin = false) {
   }
 }
 
+async function startLap(id, btn) {
+  btn.disabled = true;
+  btn.textContent = "STARTING…";
+  try {
+    const res = await fetch("/api/projects/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+    btn.textContent = "STARTED";
+    setTimeout(load, 1500);
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = "▶ RUN LAP";
+    btn.title = String(err?.message ?? err);
+  }
+}
+
 $("#projects").addEventListener("click", (e) => {
+  const runBtn = e.target.closest(".run-lap-btn");
+  if (runBtn) {
+    e.stopPropagation();
+    startLap(runBtn.dataset.runId, runBtn);
+    return;
+  }
   const card = e.target.closest(".project");
   if (card) openDrawer(card.dataset.id);
+});
+$("#projects").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  if (e.target.closest(".run-lap-btn")) return;
+  const card = e.target.closest(".project");
+  if (card) { e.preventDefault(); openDrawer(card.dataset.id); }
 });
 $("#org-tabs").addEventListener("click", (e) => {
   const tab = e.target.closest(".org-tab");

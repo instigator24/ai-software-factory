@@ -9,6 +9,7 @@ const DB_PATH = process.env.ARCHON_DB ?? "/home/joel/.archon/archon.db";
 const GH = process.env.GH_BIN ?? "/home/joel/.local/bin/gh";
 const ARCHON_CONFIG = process.env.ARCHON_CONFIG ?? "/home/joel/.archon/config.yaml";
 const CLIENTS_FILE = process.env.FACTORY_CLIENTS_FILE ?? "/home/joel/.config/factory-ui/clients.json";
+const DIRECT_FIRE = process.env.FACTORY_DIRECT_FIRE ?? "/home/joel/HermesWorkspace/factory-direct-fire.py";
 const STEPS = ["pick", "claim", "build", "subject", "briefs", "check-app", "check-app-format", "evidence", "handoff", "review", "land", "release"];
 
 type Project = {
@@ -417,6 +418,28 @@ const server = Bun.serve({
     }
     if (url.pathname === "/api/laps") {
       return Response.json({ laps: laps(), generatedAt: new Date().toISOString() });
+    }
+    if (url.pathname === "/api/projects/run" && req.method === "POST") {
+      let id = "";
+      try {
+        id = String((await req.json())?.id ?? "");
+      } catch {
+        return Response.json({ error: "invalid JSON" }, { status: 400 });
+      }
+      const p = projects().find((x) => x.id === id);
+      if (!p) return Response.json({ error: "unknown project" }, { status: 404 });
+      if (p.status === "running" || p.status === "queued") {
+        return Response.json({ error: `lap already ${p.status}` }, { status: 409 });
+      }
+      if (p.paused || p.stopped) return Response.json({ error: `project is ${p.paused ? "paused" : "stopped"}` }, { status: 409 });
+      const proc = Bun.spawn(["python3", DIRECT_FIRE, p.root], { stdout: "pipe", stderr: "pipe" });
+      const [code, stdout, stderr] = await Promise.all([
+        proc.exited,
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+      ]);
+      if (code !== 0) return Response.json({ error: (stderr || stdout || "launch failed").trim().slice(-500) }, { status: 500 });
+      return Response.json({ ok: true, output: (stdout || "").trim().slice(-500) });
     }
     if (url.pathname === "/api/health") return Response.json({ ok: true });
     let file = url.pathname === "/" ? "/index.html" : url.pathname;

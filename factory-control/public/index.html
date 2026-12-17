@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Factory Control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css?v=20261216j" />
+</head>
+<body>
+  <div class="atmosphere" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Factory Control home">
+      <span class="brand-mark">F</span>
+      <span class="brand-copy"><strong>Factory Control</strong><small>AI software factory · operations</small></span>
+    </a>
+    <nav class="view-nav" aria-label="Main views">
+      <button id="nav-projects" class="view-tab active" type="button">Projects</button>
+      <button id="nav-laps" class="view-tab" type="button">Laps</button>
+    </nav>
+    <div class="top-status">
+      <span class="live"><i></i> LIVE</span>
+      <span id="clock" class="clock">--:--:--</span>
+      <button id="refresh" class="refresh" type="button" aria-label="Refresh now">
+        <span>REFRESH</span><kbd>R</kbd>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div id="projects-view">
+    <section class="overview">
+      <div class="overview-copy">
+        <p class="eyebrow"><span class="slash">/</span> fleet status</p>
+        <h1>Every project.<br /><em>One pulse.</em></h1>
+        <p class="lede">Autonomous laps, staged and watched. The factory moves until the work is empty.</p>
+      </div>
+      <dl class="summary" id="summary">
+        <div><dt>Projects</dt><dd id="stat-projects">—</dd></div>
+        <div><dt>Active</dt><dd id="stat-active">—</dd></div>
+        <div><dt>Open issues</dt><dd id="stat-issues">—</dd></div>
+        <div><dt>Open PRs</dt><dd id="stat-prs">—</dd></div>
+        <div><dt>Closed PRs</dt><dd id="stat-closed-prs">—</dd></div>
+      </dl>
+      <div class="stamp" id="generated">Connecting…</div>
+    </section>
+
+    <section class="section-head">
+      <h2><span class="index">01</span> Projects</h2>
+      <p id="project-count">—</p>
+    </section>
+
+    <div id="org-tabs" class="org-tabs" role="tablist" aria-label="Filter projects by GitHub organization"></div>
+    <div class="filter-bar">
+      <input id="search" class="search" type="search" placeholder="Search projects, issues, owners…" aria-label="Search projects" />
+      <select id="status-filter" class="status-filter" aria-label="Filter by status">
+        <option value="all">All states</option>
+        <option value="running">Running</option>
+        <option value="queued">Queued</option>
+        <option value="needs-owner">Needs owner</option>
+        <option value="idle">Idle</option>
+      </select>
+    </div>
+
+    <div id="owner-banner" class="owner-banner" hidden></div>
+
+    <section id="projects" class="projects" aria-live="polite">
+      <article class="skeleton"></article>
+      <article class="skeleton"></article>
+    </section>
+    </div>
+
+    <section id="laps-view" hidden>
+      <div class="section-head">
+        <h2><span class="index">02</span> Lap history</h2>
+        <p id="laps-count">—</p>
+      </div>
+      <div class="lap-filters">
+        <input id="lap-search" class="search" type="search" placeholder="Search lap, project, repo, issue…" aria-label="Search laps" />
+        <select id="lap-status" class="status-filter" aria-label="Filter laps by status">
+          <option value="all">All statuses</option>
+          <option value="running">Running</option>
+          <option value="pending">Pending</option>
+          <option value="completed">Completed</option>
+          <option value="failed">Failed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div id="lap-summary" class="lap-summary"></div>
+      <div class="lap-table-wrap">
+        <table class="lap-table">
+          <thead><tr><th>Lap</th><th>Repository</th><th>Issue</th><th>Status</th><th>Duration</th><th>Tokens in</th><th>Tokens out</th><th>Started</th></tr></thead>
+          <tbody id="lap-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="scrim" class="scrim" hidden></div>
+  <aside id="drawer" class="drawer" aria-hidden="true" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <div>
+        <p class="eyebrow"><span class="slash">/</span> project detail</p>
+        <h2 id="drawer-title">—</h2>
+        <p id="drawer-repo" class="drawer-repo"></p>
+      </div>
+      <button id="close" class="close" type="button" aria-label="Close details">×</button>
+    </div>
+    <div id="drawer-body"></div>
+  </aside>
+
+  <script src="/app.js?v=20261216j"></script>
+</body>
+</html>

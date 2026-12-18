@@ -107,6 +107,12 @@ function projectCard(p) {
       <div><span class="meta-label">Last run</span><span class="meta-value">${esc(runLine)}</span></div>
       <div><span class="meta-label">Last activity</span><span class="meta-value" title="${esc(p.updatedAt)}">${esc(time(p.updatedAt))}</span></div>
     </div>
+    <div class="project-stats">
+      <div><span class="meta-label">Total laps</span><span class="meta-value">${p.stats?.totalLaps ?? "—"}</span></div>
+      <div><span class="meta-label">Successful</span><span class="meta-value good">${p.stats?.successfulLaps ?? "—"}</span></div>
+      <div><span class="meta-label">Total tokens</span><span class="meta-value">${fmtTokens(p.stats?.totalTokens)}</span></div>
+      <div><span class="meta-label">Avg tokens/lap</span><span class="meta-value">${fmtTokens(p.stats?.avgTokensPerLap)}</span></div>
+    </div>
     <div class="project-foot"><span>${p.status === "unarmed" ? "factory pin present · schedule missing" : `merge ${p.schedule?.inputs?.merge ?? "manual"} · capacity ${p.schedule?.parallel ?? 1}`}${p.nextIssue ? ` · up next #${p.nextIssue.number}` : ""}</span><span class="foot-actions">${p.status === "idle" ? `<button type="button" class="run-lap-btn" data-run-id="${esc(p.id)}" title="Start a lap now">▶ RUN LAP</button>` : ""}<span class="arrow">VIEW →</span></span></div>
   </div>`;
 }

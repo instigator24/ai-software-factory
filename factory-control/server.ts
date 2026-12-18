@@ -3,13 +3,10 @@ import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join, basename, resolve } from "node:path";
 
 const PORT = Number(process.env.PORT ?? 8787);
-const HOST = process.env.HOST ?? "0.0.0.0";
-const CODE_ROOT = process.env.FACTORY_CODE_ROOT ?? "/home/joel/Code";
-const DB_PATH = process.env.ARCHON_DB ?? "/home/joel/.archon/archon.db";
-const GH = process.env.GH_BIN ?? "/home/joel/.local/bin/gh";
-const ARCHON_CONFIG = process.env.ARCHON_CONFIG ?? "/home/joel/.archon/config.yaml";
-const CLIENTS_FILE = process.env.FACTORY_CLIENTS_FILE ?? "/home/joel/.config/factory-ui/clients.json";
-const DIRECT_FIRE = process.env.FACTORY_DIRECT_FIRE ?? "/home/joel/HermesWorkspace/factory-direct-fire.py";
+const CODE_ROOT = "/home/joel/Code";
+const DB_PATH = "/home/joel/.archon/archon.db";
+const GH = "/home/joel/.local/bin/gh";
+const DIRECT_FIRE = "/home/joel/HermesWorkspace/factory-direct-fire.py";
 const STEPS = ["pick", "claim", "build", "subject", "briefs", "check-app", "check-app-format", "evidence", "handoff", "review", "land", "release"];
 
 type Project = {
@@ -44,6 +41,12 @@ type Project = {
   paused: boolean;
   stopped: boolean;
   updatedAt: string;
+  stats: {
+    totalLaps: number;
+    successfulLaps: number;
+    totalTokens: number;
+    avgTokensPerLap: number;
+  };
 };
 
 const db = new Database(DB_PATH, { readonly: true });
@@ -89,7 +92,7 @@ function readJson(path: string) {
 }
 
 function clientNameFor(org: string, meta: any) {
-  const map = readJson(CLIENTS_FILE) ?? {};
+  const map = readJson("/home/joel/.config/factory-ui/clients.json") ?? {};
   const entry = map[org];
   return meta.clientName ?? meta.client ?? (typeof entry === "string" ? entry : entry?.name) ?? org;
 }
@@ -97,7 +100,7 @@ function clientNameFor(org: string, meta: any) {
 function readExecution() {
   const empty = { small: { provider: "—", model: "—" }, medium: { provider: "—", model: "—" }, large: { provider: "—", model: "—" } };
   try {
-    const text = readFileSync(ARCHON_CONFIG, "utf8");
+    const text = readFileSync("/home/joel/.archon/config.yaml", "utf8");
     const assistant = (text.match(/^defaultAssistant:\s*(\S+)/m) ?? [])[1] ?? "—";
     const tiers: Record<string, { provider: string; model: string }> = {};
     let current: string | null = null;
@@ -327,6 +330,7 @@ function projectFromRoot(root: string): Project {
   const stageIndex = stage ? Math.max(0, STEPS.indexOf(stage)) : -1;
   const status: Project["status"] = active ? "running" : pending && armed ? "queued" : stopped ? "stopped" : paused ? "paused" : armed ? "idle" : "unarmed";
   const latestActivity = normalized.map((r: any) => r.lastActivityAt).filter(Boolean).sort().at(-1) ?? "";
+  const stats = projectStats(root, cb?.id ?? null);
   return {
     id, name: slug?.split("/")[1] ?? basename(root), root, repo: slug, clientId, clientName,
     branch: branchOf(root), status, stage, stageIndex,
@@ -339,6 +343,7 @@ function projectFromRoot(root: string): Project {
     needsOwner: ownerItems.length, ownerItems,
     issues: gh.issues.slice(0, 8), prs: gh.prs.slice(0, 8),
     schedule, paused, stopped, updatedAt: latestActivity,
+    stats,
   };
 }
 
@@ -373,6 +378,36 @@ function tokenUsageFromRun(run: any) {
 }
 
 let lapsCache: { at: number; data: any[] } | null = null;
+let statsCache = new Map<string, { at: number; data: Project["stats"] }>();
+
+function projectStats(root: string, codebaseId: string | null): Project["stats"] {
+  const cached = statsCache.get(root);
+  if (cached && Date.now() - cached.at < 60_000) return cached.data;
+  let totalLaps = 0;
+  let successfulLaps = 0;
+  let totalTokens = 0;
+  if (codebaseId) {
+    try {
+      const rows = db.query(
+        "select id, status, output_root from remote_agent_workflow_runs where codebase_id = ?"
+      ).all(codebaseId) as any[];
+      totalLaps = rows.length;
+      for (const run of rows) {
+        if (run.status === "completed") successfulLaps += 1;
+        const t = tokenUsageFromRun(run);
+        totalTokens += (t.input ?? 0) + (t.output ?? 0);
+      }
+    } catch {}
+  }
+  const data = {
+    totalLaps,
+    successfulLaps,
+    totalTokens,
+    avgTokensPerLap: totalLaps ? Math.round(totalTokens / totalLaps) : 0,
+  };
+  statsCache.set(root, { at: Date.now(), data });
+  return data;
+}
 
 function laps() {
   if (lapsCache && Date.now() - lapsCache.at < 30_000) return lapsCache.data;
@@ -409,7 +444,7 @@ function laps() {
 }
 
 const server = Bun.serve({
-  hostname: HOST,
+  hostname: "0.0.0.0",
   port: PORT,
   async fetch(req) {
     const url = new URL(req.url);

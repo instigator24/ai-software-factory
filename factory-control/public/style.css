@@ -235,6 +235,7 @@ h1 em { color: var(--acid); font-style: normal; font-weight: 650; }
 .stage-step.now .tick { color: var(--acid); }
 
 .project-meta { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: auto; padding-top: 24px; border-top: 1px solid var(--line); }
+.project-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .meta-label { display: block; color: var(--faint); font-size: 9px; text-transform: uppercase; letter-spacing: .14em; margin-bottom: 5px; }
 .meta-value { display: block; color: var(--ink); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meta-value.good { color: var(--acid); }
@@ -413,6 +414,7 @@ button.run-row:hover { background: rgba(0, 240, 255, .04); }
   .refresh kbd { display: none; }
   .project { padding: 18px; }
   .project h3 { font-size: 25px; }
+  .project-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stage-step .tick { display: none; }
   .stage-rail { gap: 4px; }
   .drawer { padding: 20px; }
